@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diarista Prática - Gestão de Tarefas</title>
+    <!-- Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para ícones legíveis -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase Legacy/Compat SDKs altamente compatíveis com Safari 10+ -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar para melhor estética */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ALERTA GLOBAL DO SISTEMA -->
+    <div id="system-notification-banner" class="hidden bg-amber-500 text-white text-center py-2 px-4 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 animate-pulse z-20">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="system-notification-text">Aviso do Sistema</span>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-grow p-3 sm:p-6 max-w-7xl mx-auto w-full flex items-center justify-center">
+        
+        <!-- ============================================== -->
+        <!-- TELA DE SELEÇÃO INICIAL (Sem Hash de Rota)      -->
+        <!-- ============================================== -->
+        <section id="view-landing" class="w-full max-w-md mx-auto bg-white p-6 rounded-3xl shadow-lg border border-slate-100 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="mx-auto w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-600 text-2xl">
+                    <i class="fa-solid fa-house-circle-check"></i>
+                </div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">DiaristaPrática</h1>
+                <p class="text-xs text-slate-500">Selecione o perfil de acesso para este dispositivo.</p>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Terminal (iPad) -->
+                <button onclick="navigateToHash('terminal')" class="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-2xl transition group text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
+                            <i class="fa-solid fa-tablet-screen-button text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold text-slate-800">Terminal da Casa</span>
+                            <span class="block text-[10px] text-slate-400">Instalar no iPad da cozinha/sala</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition"></i>
+                </button>
+
+                <!-- Validador (Celular) -->
+                <button onclick="navigateToHash('validation')" class="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-2xl transition group text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
+                            <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold text-slate-800">Validador de Presença</span>
+                            <span class="block text-[10px] text-slate-400">Para o smartphone da diarista</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition"></i>
+                </button>
+
+                <hr class="border-slate-100">
+
+                <!-- Admin (Celular) - Protegido -->
+                <button onclick="promptAdminAccess()" class="w-full flex items-center justify-between p-4 bg-slate-900 hover:bg-indigo-950 text-white rounded-2xl transition group text-left shadow-md">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-slate-800 text-amber-400 rounded-xl flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
+                            <i class="fa-solid fa-user-lock text-sm"></i>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold">Painel do Administrador</span>
+                            <span class="block text-[10px] text-slate-400">Gerenciar e agendar diárias (Protegido)</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- INTERFACE 1: PAINEL DO ADMINISTRADOR (Celular) -->
+        <!-- ============================================== -->
+        <section id="view-admin" class="hidden w-full max-w-md mx-auto space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <div class="text-center">
+                    <h1 class="text-xl font-bold text-slate-900 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-shield text-indigo-600"></i>
+                        Painel do Administrador
+                    </h1>
+                    <p class="text-xs text-slate-500">Acesso Restrito • Link com Hash de Segurança</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="openNewTaskModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-plus text-sm"></i> Nova Tarefa
+                    </button>
+                    <button onclick="openEmailSimulator()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane text-xs"></i> Enviar E-mail
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calendário e Controle Diário Compacto -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-days text-indigo-600"></i>
+                        Data de Visualização
+                    </h2>
+                    <span id="admin-selected-date-label" class="text-[11px] bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-bold">Hoje</span>
+                </div>
+                
+                <input type="date" id="admin-calendar-date" onchange="loadAdminTasksForSelectedDate()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+                <div class="grid grid-cols-2 gap-2 bg-indigo-50 p-3 rounded-xl items-center">
+                    <div class="text-xs font-bold text-indigo-800 uppercase tracking-wider">Status Diária:</div>
+                    <div id="admin-day-status" class="text-xs text-slate-600 text-right">Carregando...</div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="applyTemplatesToCurrentDate()" class="flex-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold py-2 rounded-lg text-center">
+                        <i class="fa-solid fa-copy mr-1 text-indigo-500"></i>Ativar Hoje
+                    </button>
+                    <button onclick="resetDayTasks()" class="flex-1 bg-slate-50 hover:bg-red-50 border border-slate-200 text-red-600 text-[10px] font-bold py-2 rounded-lg text-center">
+                        <i class="fa-solid fa-trash-can mr-1 text-red-400"></i>Limpar Dia
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Tarefas Cadastradas para o Dia Selecionado -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check text-indigo-600"></i>
+                    Tarefas Agendadas (<span id="admin-task-count">0</span>)
+                </h2>
+
+                <div id="admin-tasks-container" class="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
+                    <!-- Gerado dinamicamente -->
+                </div>
+            </div>
+
+            <!-- Abas inferiores para Notas / Observações no Mobile -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                <div class="flex bg-slate-100 rounded-lg p-1 text-xs">
+                    <button onclick="switchAdminTabs('supplies')" id="btn-admin-tab-supplies" class="w-1/2 py-1.5 rounded-md font-semibold bg-white text-slate-800 shadow-sm">Suprimentos</button>
+                    <button onclick="switchAdminTabs('obs')" id="btn-admin-tab-obs" class="w-1/2 py-1.5 rounded-md font-semibold text-slate-500">Observações</button>
+                </div>
+
+                <!-- Seção de Suprimentos -->
+                <div id="admin-tab-content-supplies" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <!-- Notas geradas -->
+                </div>
+
+                <!-- Seção de Observações -->
+                <div id="admin-tab-content-obs" class="hidden space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <!-- Observações enviadas -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- INTERFACE 2: TERMINAL DA CASA (iPad A16)       -->
+        <!-- ============================================== -->
+        <section id="view-terminal" class="hidden w-full max-w-6xl mx-auto space-y-6">
+            
+            <!-- Dashboard Layout em 3 Colunas no iPad -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Coluna 1: Informações da Diária, Relógio, PIN e Status -->
+                <div class="space-y-6">
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden">
+                        <div class="absolute right-[-20px] top-[-20px] w-32 h-32 bg-indigo-500 rounded-full opacity-10"></div>
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <span class="text-xs text-indigo-300 font-bold tracking-widest uppercase">Terminal Residencial</span>
+                                <h1 id="terminal-clock" class="text-4xl font-black tracking-tight mt-1">12:00</h1>
+                            </div>
+                            <span id="terminal-date" class="text-xs bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg font-semibold">17 Junho</span>
+                        </div>
+
+                        <!-- Status da Diária / Painel de Código de 4 algarismos -->
+                        <div id="terminal-session-status-card" class="bg-slate-800/90 border border-slate-700 rounded-xl p-4">
+                            <div id="terminal-unauthorized" class="space-y-4">
+                                <div class="flex items-center gap-2 text-amber-400">
+                                    <i class="fa-solid fa-lock text-sm animate-pulse"></i>
+                                    <span class="text-xs font-bold uppercase tracking-wider">Aguardando Início da Diária</span>
+                                </div>
+                                <p class="text-xs text-slate-300 leading-relaxed">A diarista deve digitar abaixo o código de 4 algarismos gerado no próprio celular para marcar o início do expediente.</p>
+                                <div class="flex gap-2">
+                                    <input type="number" id="terminal-pin-input" placeholder="Código de 4 Dígitos" class="bg-slate-950 text-white text-center font-bold tracking-widest text-xl w-full rounded-lg py-2 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400" pattern="[0-9]*" inputmode="numeric">
+                                    <button onclick="validatePresencePIN()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-6 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition">
+                                        Iniciar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="terminal-authorized" class="hidden flex flex-col justify-between h-full space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                                        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                                        Presença Confirmada
+                                    </div>
+                                    <button onclick="finishSessionManual()" class="bg-slate-700 hover:bg-red-950 text-slate-300 hover:text-red-200 px-3 py-1 rounded-lg text-xs transition">
+                                        <i class="fa-solid fa-power-off mr-1"></i> Terminar
+                                    </button>
+                                </div>
+                                <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-700/50">
+                                    <span class="block text-[10px] text-slate-400 uppercase tracking-widest">Tempo de Expediente Restante</span>
+                                    <div id="terminal-countdown" class="text-3xl font-mono font-bold text-amber-400 tracking-tight mt-1">--:--:--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bloco de Notas de Suprimento (Terminal) -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-cart-shopping text-indigo-600"></i>
+                            Notas de Reposição e Suprimentos
+                        </h3>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex gap-2">
+                                <select id="terminal-note-type" class="bg-slate-50 border border-slate-200 text-xs rounded-lg px-2 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 w-1/2">
+                                    <option value="missing">Está faltando...</option>
+                                    <option value="running_low">Nas últimas unidades...</option>
+                                    <option value="general">Anotação livre...</option>
+                                </select>
+                                <input type="text" id="terminal-note-text" placeholder="Ex: Desinfetante pinho" class="flex-grow bg-slate-50 border border-slate-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            </div>
+                            <button onclick="addSupplyNote()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-xs font-bold transition">
+                                Adicionar Nota
+                            </button>
+                        </div>
+                        <div id="terminal-notes-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                            <!-- Notas de Reposição -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna 2 e 3: Visão de Tarefas Unificada e Ampla do iPad -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col h-full min-h-[500px]">
+                    <div class="flex justify-between items-center pb-4 border-b border-slate-100 mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-indigo-600"></i>
+                                Gerenciador de Tarefas do Dia
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Toque em qualquer tarefa para marcar como concluída/pendente.</p>
+                        </div>
+                        <span class="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg font-bold" id="terminal-completion-ratio">0/0 concluídas</span>
+                    </div>
+
+                    <!-- Abas de Filtro de Conclusão -->
+                    <div class="flex bg-slate-100 rounded-xl p-1 text-sm mb-4">
+                        <button onclick="switchTerminalTab('todo')" id="btn-tab-todo" class="w-1/2 py-2.5 rounded-lg font-bold bg-white text-slate-800 shadow-sm transition">
+                            <i class="fa-regular fa-clock mr-1.5 text-indigo-500"></i>Pendentes / A Fazer
+                        </button>
+                        <button onclick="switchTerminalTab('done')" id="btn-tab-done" class="w-1/2 py-2.5 rounded-lg font-bold text-slate-500 transition">
+                            <i class="fa-solid fa-circle-check mr-1.5 text-emerald-500"></i>Concluídas
+                        </button>
+                    </div>
+
+                    <!-- Container da Grade de Tarefas do iPad -->
+                    <div id="terminal-tasks-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto max-h-[550px] pr-2">
+                        <!-- Gerado dinamicamente -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- INTERFACE 3: VALIDAÇÃO DE PRESENÇA (Smartphone)-->
+        <!-- ============================================== -->
+        <section id="view-validation" class="hidden w-full max-w-sm mx-auto space-y-6">
+            <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-100 text-center space-y-6">
+                <div class="mx-auto w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-600 text-2xl">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                
+                <div class="space-y-2">
+                    <h1 class="text-xl font-extrabold text-slate-900">Validador de Presença</h1>
+                    <p class="text-xs text-slate-500">Gere o código de segurança para registrar sua entrada física e iniciar as atividades no terminal da casa.</p>
+                </div>
+
+                <div class="bg-indigo-50 rounded-2xl p-6 border border-indigo-100">
+                    <div class="text-xs text-indigo-500 uppercase font-bold tracking-widest mb-2">Código Gerado</div>
+                    <div id="val-code-display" class="text-4xl font-black tracking-widest text-indigo-900">----</div>
+                    <div id="val-code-timer" class="text-xs text-slate-400 mt-2 hidden">Expira em: <span id="val-code-countdown">60s</span></div>
+                </div>
+
+                <div class="space-y-3">
+                    <button onclick="generateValidationCode()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition">
+                        Gerar Código de Entrada
+                    </button>
+                    <p class="text-[11px] text-slate-400">Nota: O código gerado é único e expira automaticamente após 5 minutos.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER COM CADEADO DE CONFIGURAÇÃO SECRETO -->
+    <footer class="bg-slate-100 border-t border-slate-200 py-4 text-center text-xs text-slate-400 relative">
+        <p>© 2026 DiaristaPrática - Todos os direitos reservados.</p>
+        <!-- Cadeado discreto de segurança para alternar rotas manualmente -->
+        <button onclick="promptUnlockProfileSelector()" class="absolute right-4 bottom-3 text-slate-300 hover:text-indigo-600 transition" title="Mudar perfil">
+            <i class="fa-solid fa-lock"></i>
+        </button>
+    </footer>
+
+    <!-- ============================================== -->
+    <!-- MODAIS E SIMULADORES                           -->
+    <!-- ============================================== -->
+
+    <!-- MODAL DE CADASTRO/EDIÇÃO DE TAREFA (ADMIN) -->
+    <div id="task-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white p-4 flex justify-between items-center">
+                <h3 id="modal-title" class="font-bold">Adicionar Nova Tarefa Template</h3>
+                <button onclick="closeTaskModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <form id="task-form" onsubmit="saveTask(event)" class="p-5 space-y-4 overflow-y-auto">
+                <input type="hidden" id="task-id">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Título da Tarefa</label>
+                    <input type="text" id="task-title" required placeholder="Ex: Lavar banheiros da suíte" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Prioridade</label>
+                        <select id="task-priority" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="high" class="text-red-600">Alta (Vermelho)</option>
+                            <option value="medium" class="text-amber-600">Média (Amarelo)</option>
+                            <option value="low" class="text-blue-600">Baixa (Azul)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Periodicidade</label>
+                        <select id="task-periodicity" onchange="togglePeriodicityFields()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="daily">Diária</option>
+                            <option value="weekly">Semanal</option>
+                            <option value="custom">Data Específica</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Dias da semana se for semanal -->
+                <div id="weekly-days-container" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Dias da Semana</label>
+                    <div class="flex justify-between gap-1">
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="0" class="mb-1"> D</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="1" class="mb-1"> S</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="2" class="mb-1"> T</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="3" class="mb-1"> Q</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="4" class="mb-1"> Q</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="5" class="mb-1"> S</label>
+                        <label class="flex flex-col items-center bg-slate-50 p-2 rounded-lg border text-xs cursor-pointer flex-1"><input type="checkbox" name="weekdays" value="6" class="mb-1"> S</label>
+                    </div>
+                </div>
+
+                <!-- Data única se for Custom -->
+                <div id="custom-date-container" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Data Específica</label>
+                    <input type="date" id="task-assigned-date" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Horário Adequado</label>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="task-time-free" onchange="togglePreferredTimeInput()" class="rounded text-indigo-600 focus:ring-indigo-500" checked>
+                            <span class="text-xs text-slate-600">Livre</span>
+                        </div>
+                        <input type="time" id="task-preferred-time" class="hidden w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm mt-1 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Horário Limite</label>
+                        <input type="time" id="task-deadline" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tempo Estimado (minutos)</label>
+                    <input type="number" id="task-duration" min="5" max="360" value="30" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeTaskModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-semibold transition">Cancelar</button>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow transition">Salvar Tarefa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE DETALHES DA TAREFA COM OPÇÃO DE OBSERVAÇÃO -->
+    <div id="details-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="bg-indigo-900 text-white p-4 flex justify-between items-center">
+                <span class="font-bold">Detalhes da Tarefa</span>
+                <button onclick="closeDetailsModal()" class="text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="details-header" class="p-3 rounded-xl">
+                    <h3 id="details-title" class="text-lg font-bold">Título da Tarefa</h3>
+                    <span id="details-priority-badge" class="inline-block text-[10px] uppercase font-bold mt-1 px-2 py-0.5 rounded-full">Alta</span>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="block text-slate-400 font-medium">Horário Recomendado</span>
+                        <span id="details-preferred-time" class="font-semibold text-slate-700">Livre</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400 font-medium">Horário Limite</span>
+                        <span id="details-deadline" class="font-semibold text-slate-700">--:--</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400 font-medium">Tempo Estimado</span>
+                        <span id="details-duration" class="font-semibold text-slate-700">30 min</span>
+                    </div>
+                    <div>
+                        <span class="block text-slate-400 font-medium">Status</span>
+                        <span id="details-status" class="font-semibold">Pendente</span>
+                    </div>
+                </div>
+
+                <!-- Campo de Observação -->
+                <div id="details-observation-block" class="border-t pt-3">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Adicionar Observação / Relato de problemas</label>
+                    <textarea id="details-observation-input" placeholder="Escreva algo relevante sobre esta tarefa (ex: a lâmpada do quarto está queimada)..." class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 h-20 resize-none"></textarea>
+                    <button onclick="saveTaskObservation()" class="mt-2 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-xs font-bold transition">
+                        Salvar Observação
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DO SIMULADOR DE ENVIO DE E-MAIL -->
+    <div id="email-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="bg-emerald-800 text-white p-4 flex justify-between items-center">
+                <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-envelope"></i> Relatório do Dia Seguinte (E-mail)</span>
+                <button onclick="closeEmailSimulator()" class="text-emerald-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 flex-grow overflow-y-auto space-y-4">
+                <p class="text-xs text-slate-500">Aqui está o rascunho formatado das tarefas planejadas para amanhã. Você pode simular o envio ou abrir seu cliente de e-mail local.</p>
+                
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
+                    <div class="text-xs"><strong class="text-slate-500">De:</strong> residencial.administrador@suacasa.com</div>
+                    <div class="text-xs"><strong class="text-slate-500">Para:</strong> diarista.profissional@email.com</div>
+                    <div class="text-xs"><strong class="text-slate-500">Assunto:</strong> <span id="email-subject-display">Tarefas agendadas para amanhã</span></div>
+                </div>
+
+                <!-- Visualizador de e-mail renderizado -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-white" id="email-content-preview">
+                    <!-- Gerado dinamicamente -->
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t flex justify-end gap-2">
+                <button onclick="closeEmailSimulator()" class="bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-xs font-semibold">Fechar</button>
+                <button onclick="sendMailToLink()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-envelope-open-text"></i> Abrir E-mail do Sistema
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!-- LOGICA JAVASCRIPT / ROTEAMENTO E INTEGRAÇÃO    -->
+    <!-- ============================================== -->
+    <script>
+        // --- CONFIGURAÇÃO GLOBAL DO FIREBASE DE ACORDO COM AS DIRETRIZES ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'diarista-manager-app';
+        let db, auth;
+        let currentUser = null;
+        
+        // Senha de Administrador padrão para segurança básica
+        const ADMIN_PIN = "1234";
+
+        // Inicializar Estado da Aplicação
+        const state = {
+            activeView: 'landing',     // landing, admin, terminal, validation
+            adminActiveTab: 'supplies', // supplies, obs
+            selectedDate: getTodayDateString(),
+            tasks: [],                // Templates de tarefas carregados
+            session: null,            // Sessão da diária de hoje { status, startTime, code, expiration }
+            notes: [],                // Suprimentos e avisos rápidos
+            terminalTab: 'todo',      // todo, done
+            activeDetailsTaskId: null
+        };
+
+        // Função utilitária para pegar a data atual no fuso local como YYYY-MM-DD
+        function getTodayDateString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Função utilitária para formatar a data para exibição pt-BR
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return '';
+            const [year, month, day] = dateStr.split('-');
+            return `${day}/${month}/${year}`;
+        }
+
+        // Inicialização do aplicativo e escuta de rotas hash
+        window.onload = async function() {
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+
+                console.log("Firebase inicializado com sucesso.");
+
+                // Regra 3 de autenticação prioritária
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await auth.signInWithCustomToken(__initial_auth_token);
+                } else {
+                    await auth.signInAnonymously();
+                }
+
+                auth.onAuthStateChanged((user) => {
+                    if (user) {
+                        currentUser = user;
+                        console.log("Usuário autenticado:", user.uid);
+                        
+                        // Iniciar escuta de banco de dados e loops do sistema
+                        setupFirestoreListeners();
+                        startClockLoops();
+                    }
+                });
+
+                // Setar data inicial no input do calendário do admin
+                document.getElementById('admin-calendar-date').value = state.selectedDate;
+
+                // Executar roteamento com base na URL atual
+                handleRouting();
+
+                // Escutar mudanças dinâmicas na URL hash para atualização sem refresh
+                window.addEventListener('hashchange', handleRouting);
+
+            } catch (err) {
+                console.error("Erro na inicialização:", err);
+                showNotification("Erro ao conectar ao banco de dados remoto.", "error");
+            }
+        };
+
+        // --- SISTEMA DE ROTEAMENTO POR HASH ---
+        function handleRouting() {
+            const hash = window.location.hash.replace('#', '').trim();
+            
+            if (hash === 'admin') {
+                // Se tentou entrar direto via hash, garantimos uma barreira rápida de prompt 
+                // para evitar que um usuário mal-intencionado mude a URL no iPad e acesse sem PIN.
+                if (sessionStorage.getItem('admin_authenticated') === 'true') {
+                    switchView('admin');
+                } else {
+                    const pass = prompt("Acesso Restrito ao Administrador. Digite o PIN de Segurança:");
+                    if (pass === ADMIN_PIN) {
+                        sessionStorage.setItem('admin_authenticated', 'true');
+                        switchView('admin');
+                    } else {
+                        alert("Senha inválida!");
+                        window.location.hash = ''; // Redireciona para landing
+                    }
+                }
+            } else if (hash === 'terminal') {
+                switchView('terminal');
+            } else if (hash === 'validation') {
+                switchView('validation');
+            } else {
+                switchView('landing');
+            }
+        }
+
+        function navigateToHash(route) {
+            window.location.hash = route;
+        }
+
+        function promptAdminAccess() {
+            const pass = prompt("Digite o PIN do Administrador para prosseguir:");
+            if (pass === ADMIN_PIN) {
+                sessionStorage.setItem('admin_authenticated', 'true');
+                navigateToHash('admin');
+            } else {
+                showNotification("Senha inválida!", "error");
+            }
+        }
+
+        // Função para voltar discretamente para a seleção de perfil com chave de segurança
+        function promptUnlockProfileSelector() {
+            const pass = prompt("Digite o PIN do Administrador para desbloquear o seletor de perfil:");
+            if (pass === ADMIN_PIN) {
+                sessionStorage.removeItem('admin_authenticated');
+                navigateToHash('');
+            } else {
+                showNotification("Senha de desbloqueio incorreta!", "error");
+            }
+        }
+
+        // --- PATHS DO FIRESTORE (Regra 1: /artifacts/{appId}/public/data/{collection}) ---
+        function getCollectionPath(collectionName) {
+            return db.collection('artifacts').doc(appId).collection('public').doc('data').collection(collectionName);
+        }
+
+        // --- OBSERVERS FIRESTORE (Tempo Real) ---
+        let tasksUnsubscribe = null;
+        let sessionUnsubscribe = null;
+        let notesUnsubscribe = null;
+
+        function setupFirestoreListeners() {
+            if (!currentUser) return;
+
+            // 1. Escutar tarefas
+            if (tasksUnsubscribe) tasksUnsubscribe();
+            tasksUnsubscribe = getCollectionPath('tasks').onSnapshot((snapshot) => {
+                state.tasks = [];
+                snapshot.forEach((doc) => {
+                    state.tasks.push({ id: doc.id, ...doc.data() });
+                });
+                renderAdminTasks();
+                renderTerminalTasks();
+                renderAdminObservations();
+            }, (error) => console.error("Erro ao escutar tarefas:", error));
+
+            // 2. Escutar sessão da diária
+            if (sessionUnsubscribe) sessionUnsubscribe();
+            sessionUnsubscribe = getCollectionPath('session').doc('today').onSnapshot((doc) => {
+                if (doc.exists) {
+                    state.session = doc.data();
+                } else {
+                    state.session = { status: 'idle', code: null, startTime: null };
+                }
+                updateSessionUI();
+                renderTerminalTasks();
+                renderAdminTasks();
+            }, (error) => console.error("Erro ao escutar sessão:", error));
+
+            // 3. Escutar notas/suprimentos
+            if (notesUnsubscribe) notesUnsubscribe();
+            notesUnsubscribe = getCollectionPath('notes').onSnapshot((snapshot) => {
+                state.notes = [];
+                snapshot.forEach((doc) => {
+                    state.notes.push({ id: doc.id, ...doc.data() });
+                });
+                renderTerminalNotes();
+                renderAdminSupplies();
+            }, (error) => console.error("Erro ao escutar notas:", error));
+        }
+
+        // --- GERENCIAMENTO DE SEÇÕES ---
+        function switchView(viewName) {
+            state.activeView = viewName;
+            
+            // Ocultar todos os painéis
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('view-terminal').classList.add('hidden');
+            document.getElementById('view-validation').classList.add('hidden');
+
+            // Exibir o painel ativo correspondente à rota
+            const activeEl = document.getElementById(`view-${viewName}`);
+            if (activeEl) {
+                activeEl.classList.remove('hidden');
+            }
+
+            // Forçar renders de telas dinâmicas quando ativadas
+            if (viewName === 'admin') {
+                renderAdminTasks();
+                renderAdminSupplies();
+                renderAdminObservations();
+            } else if (viewName === 'terminal') {
+                renderTerminalTasks();
+                renderTerminalNotes();
+            }
+        }
+
+        // Função para alternar abas de observações e suprimentos no modo Admin Mobile
+        function switchAdminTabs(tab) {
+            state.adminActiveTab = tab;
+            const btnSupplies = document.getElementById('btn-admin-tab-supplies');
+            const btnObs = document.getElementById('btn-admin-tab-obs');
+            const contentSupplies = document.getElementById('admin-tab-content-supplies');
+            const contentObs = document.getElementById('admin-tab-content-obs');
+
+            if (tab === 'supplies') {
+                btnSupplies.className = "w-1/2 py-1.5 rounded-md font-semibold bg-white text-slate-800 shadow-sm";
+                btnObs.className = "w-1/2 py-1.5 rounded-md font-semibold text-slate-500";
+                contentSupplies.classList.remove('hidden');
+                contentObs.classList.add('hidden');
+            } else {
+                btnSupplies.className = "w-1/2 py-1.5 rounded-md font-semibold text-slate-500";
+                btnObs.className = "w-1/2 py-1.5 rounded-md font-semibold bg-white text-slate-800 shadow-sm";
+                contentSupplies.classList.add('hidden');
+                contentObs.classList.remove('hidden');
+            }
+        }
+
+        // --- SISTEMA DE HORÁRIOS E ALERTAS (Loop de Relógio) ---
+        function startClockLoops() {
+            setInterval(() => {
+                const now = new Date();
+                const clockStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const clockEl = document.getElementById('terminal-clock');
+                if (clockEl) clockEl.innerText = clockStr;
+                
+                const dateOptions = { day: 'numeric', month: 'long' };
+                const dateEl = document.getElementById('terminal-date');
+                if (dateEl) dateEl.innerText = now.toLocaleDateString('pt-BR', dateOptions);
+
+                updateCountdownAndAlerts();
+            }, 1000);
+        }
+
+        function updateCountdownAndAlerts() {
+            const banner = document.getElementById('system-notification-banner');
+            const textSpan = document.getElementById('system-notification-text');
+            
+            // 1. Alerta de tarefas exclusivas da manhã (Dispara quando faltar 30 min para o meio dia: entre 11h30 e 12h00)
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            const totalMinutesInDay = currentHour * 60 + currentMinute;
+            
+            const morningAlertStart = 11 * 60 + 30; // 11:30 AM
+            const noon = 12 * 60; // 12:00 PM
+            
+            let morningAlertActive = false;
+            if (totalMinutesInDay >= morningAlertStart && totalMinutesInDay < noon) {
+                const incompleteMorningTasks = state.tasks.filter(t => {
+                    if (t.assignedDate === state.selectedDate || t.periodicity === 'daily') {
+                        const isMorning = t.preferredTime && t.preferredTime !== 'free' && parseInt(t.preferredTime.split(':')[0]) < 12;
+                        const isCompleted = t.completedDates && t.completedDates.includes(state.selectedDate);
+                        return isMorning && !isCompleted;
+                    }
+                    return false;
+                });
+
+                if (incompleteMorningTasks.length > 0) {
+                    morningAlertActive = true;
+                    banner.classList.remove('hidden');
+                    textSpan.innerHTML = `<strong>Aviso da Manhã:</strong> Faltam menos de 30 min para o meio-dia e há tarefas da manhã pendentes!`;
+                }
+            }
+
+            // 2. Atualizar contagem regressiva da diária ativa
+            if (state.session && state.session.status === 'active' && state.session.startTime) {
+                const startMs = state.session.startTime;
+                const durationHours = 8; // Diária padrão de 8 horas
+                const endMs = startMs + (durationHours * 60 * 60 * 1000);
+                const currentMs = Date.now();
+                const diffMs = endMs - currentMs;
+
+                const countdownEl = document.getElementById('terminal-countdown');
+                if (diffMs > 0) {
+                    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+                    const pad = (n) => String(n).padStart(2, '0');
+                    if (countdownEl) countdownEl.innerText = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+
+                    // Se faltar menos de 60 minutos, exibir o segundo alerta
+                    if (diffMs <= 60 * 60 * 1000 && !morningAlertActive) {
+                        banner.classList.remove('hidden');
+                        textSpan.innerHTML = `<strong>Aviso da Diária:</strong> Faltam menos de 60 minutos para o término do expediente! Finalize as pendências.`;
+                    } else if (!morningAlertActive) {
+                        banner.classList.add('hidden');
+                    }
+                } else {
+                    if (countdownEl) countdownEl.innerText = "Encerrado";
+                    banner.classList.add('hidden');
+                    autoFinishSession();
+                }
+            } else {
+                const countdownEl = document.getElementById('terminal-countdown');
+                if (countdownEl) countdownEl.innerText = "--:--:--";
+                if (!morningAlertActive) {
+                    banner.classList.add('hidden');
+                }
+            }
+        }
+
+        async function autoFinishSession() {
+            if (state.session && state.session.status === 'active') {
+                await getCollectionPath('session').doc('today').update({
+                    status: 'completed',
+                    completedAt: Date.now()
+                });
+            }
+        }
+
+        // --- VALIDAÇÃO DE PRESENÇA (Código de 4 Dígitos) ---
+        async function generateValidationCode() {
+            const randomCode = Math.floor(1000 + Math.random() * 9000).toString();
+            const expirationTime = Date.now() + (5 * 60 * 1000); // 5 minutos de validade
+
+            document.getElementById('val-code-display').innerText = randomCode;
+
+            await getCollectionPath('session').doc('today').set({
+                status: 'pending',
+                code: randomCode,
+                expiration: expirationTime,
+                startTime: null
+            });
+
+            showNotification("Código de presença gerado! Insira-o no terminal do iPad.", "success");
+        }
+
+        async function validatePresencePIN() {
+            const pinVal = document.getElementById('terminal-pin-input').value.trim();
+            if (!pinVal || pinVal.length !== 4) {
+                showNotification("Digite o código de 4 dígitos gerado no smartphone.", "error");
+                return;
+            }
+
+            if (!state.session || state.session.status !== 'pending') {
+                showNotification("Nenhum código ativo aguardando validação.", "error");
+                return;
+            }
+
+            if (Date.now() > state.session.expiration) {
+                showNotification("Este código expirou. Gere um novo no celular.", "error");
+                return;
+            }
+
+            if (pinVal === state.session.code) {
+                await getCollectionPath('session').doc('today').update({
+                    status: 'active',
+                    startTime: Date.now()
+                });
+                document.getElementById('terminal-pin-input').value = "";
+                showNotification("Presença física validada com sucesso!", "success");
+            } else {
+                showNotification("Código inválido. Digite o código correto.", "error");
+            }
+        }
+
+        async function finishSessionManual() {
+            if (confirm("Deseja realmente encerrar a diária de hoje?")) {
+                await getCollectionPath('session').doc('today').set({
+                    status: 'idle',
+                    code: null,
+                    startTime: null
+                });
+                showNotification("Diária encerrada.", "info");
+            }
+        }
+
+        function updateSessionUI() {
+            const unauthCard = document.getElementById('terminal-unauthorized');
+            const authCard = document.getElementById('terminal-authorized');
+
+            if (state.session && state.session.status === 'active') {
+                if (unauthCard) unauthCard.classList.add('hidden');
+                if (authCard) authCard.classList.remove('hidden');
+            } else {
+                if (unauthCard) unauthCard.classList.remove('hidden');
+                if (authCard) authCard.classList.add('hidden');
+                
+                if (state.session && state.session.status === 'pending') {
+                    if (unauthCard) unauthCard.querySelector('p').innerHTML = `Código de validação gerado. Digite os 4 dígitos no iPad para iniciar.`;
+                } else {
+                    if (unauthCard) unauthCard.querySelector('p').innerHTML = `A diarista deve digitar abaixo o código de 4 algarismos gerado no próprio celular para marcar o início do expediente.`;
+                }
+            }
+
+            const dayStatusDiv = document.getElementById('admin-day-status');
+            if (state.session && dayStatusDiv) {
+                if (state.session.status === 'idle') {
+                    dayStatusDiv.innerHTML = `<span class="inline-flex items-center gap-1 text-slate-500 font-bold"><span class="w-2 h-2 rounded-full bg-slate-400"></span> Desativada</span>`;
+                } else if (state.session.status === 'pending') {
+                    dayStatusDiv.innerHTML = `<span class="inline-flex items-center gap-1 text-amber-500 font-bold"><span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Pendente (${state.session.code})</span>`;
+                } else if (state.session.status === 'active') {
+                    const startH = new Date(state.session.startTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    dayStatusDiv.innerHTML = `<span class="inline-flex items-center gap-1 text-emerald-600 font-bold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Ativa (${startH})</span>`;
+                }
+            }
+        }
+
+        // --- SISTEMA DE CADASTRO E GERENCIAMENTO DE TAREFAS (ADMIN) ---
+        function loadAdminTasksForSelectedDate() {
+            state.selectedDate = document.getElementById('admin-calendar-date').value;
+            const todayStr = getTodayDateString();
+            const label = document.getElementById('admin-selected-date-label');
+            
+            if (state.selectedDate === todayStr) {
+                label.innerText = "Hoje";
+            } else {
+                label.innerText = formatDateDisplay(state.selectedDate);
+            }
+            renderAdminTasks();
+            renderAdminObservations();
+        }
+
+        async function applyTemplatesToCurrentDate() {
+            showNotification("Moldes e cronogramas diários já aplicados automaticamente com base na periodicidade!", "success");
+        }
+
+        async function createMockDataIfEmpty() {
+            if (state.tasks.length === 0) {
+                const mockTasks = [
+                    { title: "Limpar fogão e bancada da cozinha", priority: "high", periodicity: "daily", preferredTime: "09:00", deadline: "12:00", estimatedDuration: 20 },
+                    { title: "Aspiração completa do tapete da sala", priority: "medium", periodicity: "weekly", weekdays: [1, 3, 5], preferredTime: "free", deadline: "14:00", estimatedDuration: 30 },
+                    { title: "Troca das roupas de cama", priority: "low", periodicity: "weekly", weekdays: [3], preferredTime: "11:00", deadline: "13:00", estimatedDuration: 15 },
+                    { title: "Higienização dos banheiros", priority: "high", periodicity: "daily", preferredTime: "10:00", deadline: "12:00", estimatedDuration: 40 },
+                    { title: "Passar roupas de linho", priority: "medium", periodicity: "daily", preferredTime: "free", deadline: "17:00", estimatedDuration: 60 }
+                ];
+
+                for (let t of mockTasks) {
+                    await getCollectionPath('tasks').add(t);
+                }
+                showNotification("Templates carregados no banco!", "success");
+            }
+        }
+
+        function renderAdminTasks() {
+            if (state.tasks.length === 0) {
+                createMockDataIfEmpty();
+                return;
+            }
+
+            const container = document.getElementById('admin-tasks-container');
+            if (!container) return;
+            container.innerHTML = "";
+
+            const dateObj = new Date(state.selectedDate + 'T00:00:00');
+            const dayOfWeek = dateObj.getDay();
+
+            const relevantTasks = state.tasks.filter(task => {
+                if (task.periodicity === 'daily') return true;
+                if (task.periodicity === 'weekly' && task.weekdays && task.weekdays.includes(dayOfWeek)) return true;
+                if (task.periodicity === 'custom' && task.assignedDate === state.selectedDate) return true;
+                return false;
+            });
+
+            document.getElementById('admin-task-count').innerText = relevantTasks.length;
+
+            if (relevantTasks.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 text-xs">
+                        <i class="fa-solid fa-calendar-minus text-3xl mb-1.5"></i>
+                        <p>Nenhuma tarefa agendada.</p>
+                    </div>`;
+                return;
+            }
+
+            relevantTasks.forEach(task => {
+                const priorityStyles = getPriorityStyles(task.priority);
+                const isCompleted = task.completedDates && task.completedDates.includes(state.selectedDate);
+                
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border flex flex-col justify-between ${priorityStyles.border} ${priorityStyles.bg} transition duration-150`;
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${priorityStyles.dot}"></span>
+                            <h3 class="font-bold text-xs text-slate-800 ${isCompleted ? 'line-through text-slate-400' : ''}">${task.title}</h3>
+                        </div>
+                        <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+                            <span><i class="fa-regular fa-clock mr-0.5"></i>${task.preferredTime === 'free' || !task.preferredTime ? 'Livre' : task.preferredTime}</span>
+                            <span><i class="fa-solid fa-hourglass mr-0.5"></i>${task.estimatedDuration} min</span>
+                            ${task.deadline ? `<span class="text-amber-600"><i class="fa-solid fa-circle-exclamation mr-0.5"></i>Até ${task.deadline}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100/60">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full ${isCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                            ${isCompleted ? 'Concluída' : 'Pendente'}
+                        </span>
+                        <div class="flex gap-1.5">
+                            <button onclick="editTask('${task.id}')" class="bg-white/80 hover:bg-slate-100 text-slate-700 p-1.5 rounded-lg border text-[10px] transition">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button onclick="deleteTask('${task.id}')" class="bg-white/80 hover:bg-red-50 text-red-600 p-1.5 rounded-lg border text-[10px] transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function getPriorityStyles(priority) {
+            switch(priority) {
+                case 'high':
+                    return { bg: 'bg-red-50/70', border: 'border-red-200', text: 'text-red-800', dot: 'bg-red-500', badge: 'bg-red-100 text-red-800' };
+                case 'medium':
+                    return { bg: 'bg-amber-50/70', border: 'border-amber-200', text: 'text-amber-800', dot: 'bg-amber-500', badge: 'bg-amber-100 text-amber-800' };
+                case 'low':
+                default:
+                    return { bg: 'bg-blue-50/70', border: 'border-blue-200', text: 'text-blue-800', dot: 'bg-blue-500', badge: 'bg-blue-100 text-blue-800' };
+            }
+        }
+
+        // --- SALVAMENTO DE TAREFAS ---
+        function openNewTaskModal() {
+            document.getElementById('modal-title').innerText = "Adicionar Nova Tarefa";
+            document.getElementById('task-id').value = "";
+            document.getElementById('task-form').reset();
+            document.getElementById('task-modal').classList.remove('hidden');
+            togglePeriodicityFields();
+            togglePreferredTimeInput();
+        }
+
+        function closeTaskModal() {
+            document.getElementById('task-modal').classList.add('hidden');
+        }
+
+        function togglePeriodicityFields() {
+            const val = document.getElementById('task-periodicity').value;
+            const weekdaysCont = document.getElementById('weekly-days-container');
+            const customDateCont = document.getElementById('custom-date-container');
+
+            if (val === 'weekly') {
+                weekdaysCont.classList.remove('hidden');
+                customDateCont.classList.add('hidden');
+            } else if (val === 'custom') {
+                weekdaysCont.classList.add('hidden');
+                customDateCont.classList.remove('hidden');
+            } else {
+                weekdaysCont.classList.add('hidden');
+                customDateCont.classList.add('hidden');
+            }
+        }
+
+        function togglePreferredTimeInput() {
+            const isFree = document.getElementById('task-time-free').checked;
+            const input = document.getElementById('task-preferred-time');
+            if (isFree) {
+                input.classList.add('hidden');
+            } else {
+                input.classList.remove('hidden');
+            }
+        }
+
+        async function saveTask(event) {
+            event.preventDefault();
+
+            const taskId = document.getElementById('task-id').value;
+            const title = document.getElementById('task-title').value;
+            const priority = document.getElementById('task-priority').value;
+            const periodicity = document.getElementById('task-periodicity').value;
+            const isFree = document.getElementById('task-time-free').checked;
+            const preferredTime = isFree ? 'free' : document.getElementById('task-preferred-time').value;
+            const deadline = document.getElementById('task-deadline').value;
+            const estimatedDuration = parseInt(document.getElementById('task-duration').value) || 30;
+
+            const taskData = {
+                title,
+                priority,
+                periodicity,
+                preferredTime,
+                deadline,
+                estimatedDuration
+            };
+
+            if (periodicity === 'weekly') {
+                const checkboxes = document.querySelectorAll('input[name="weekdays"]:checked');
+                const weekdays = Array.from(checkboxes).map(cb => parseInt(cb.value));
+                if (weekdays.length === 0) {
+                    showNotification("Selecione pelo menos um dia da semana.", "error");
+                    return;
+                }
+                taskData.weekdays = weekdays;
+            } else if (periodicity === 'custom') {
+                const assignedDate = document.getElementById('task-assigned-date').value;
+                if (!assignedDate) {
+                    showNotification("Selecione uma data para o serviço.", "error");
+                    return;
+                }
+                taskData.assignedDate = assignedDate;
+            }
+
+            try {
+                if (taskId) {
+                    await getCollectionPath('tasks').doc(taskId).update(taskData);
+                    showNotification("Tarefa atualizada!", "success");
+                } else {
+                    await getCollectionPath('tasks').add(taskData);
+                    showNotification("Tarefa cadastrada!", "success");
+                }
+                closeTaskModal();
+            } catch (err) {
+                console.error("Erro ao salvar:", err);
+                showNotification("Erro ao registrar a tarefa.", "error");
+            }
+        }
+
+        function editTask(id) {
+            const task = state.tasks.find(t => t.id === id);
+            if (!task) return;
+
+            document.getElementById('modal-title').innerText = "Editar Tarefa";
+            document.getElementById('task-id').value = task.id;
+            document.getElementById('task-title').value = task.title;
+            document.getElementById('task-priority').value = task.priority;
+            document.getElementById('task-periodicity').value = task.periodicity;
+            
+            if (task.preferredTime === 'free' || !task.preferredTime) {
+                document.getElementById('task-time-free').checked = true;
+            } else {
+                document.getElementById('task-time-free').checked = false;
+                document.getElementById('task-preferred-time').value = task.preferredTime;
+            }
+
+            document.getElementById('task-deadline').value = task.deadline || '';
+            document.getElementById('task-duration').value = task.estimatedDuration || 30;
+
+            togglePeriodicityFields();
+            togglePreferredTimeInput();
+
+            if (task.periodicity === 'weekly' && task.weekdays) {
+                const checkboxes = document.querySelectorAll('input[name="weekdays"]');
+                checkboxes.forEach(cb => {
+                    cb.checked = task.weekdays.includes(parseInt(cb.value));
+                });
+            }
+
+            if (task.periodicity === 'custom' && task.assignedDate) {
+                document.getElementById('task-assigned-date').value = task.assignedDate;
+            }
+
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+
+        async function deleteTask(id) {
+            if (confirm("Remover esta tarefa template?")) {
+                await getCollectionPath('tasks').doc(id).delete();
+                showNotification("Tarefa removida.", "success");
+            }
+        }
+
+        async function resetDayTasks() {
+            if (confirm("Deseja limpar as tarefas concluídas desta data?")) {
+                const updates = state.tasks.map(t => {
+                    if (t.completedDates) {
+                        const newDates = t.completedDates.filter(d => d !== state.selectedDate);
+                        return getCollectionPath('tasks').doc(t.id).update({ completedDates: newDates });
+                    }
+                    return Promise.resolve();
+                });
+                await Promise.all(updates);
+                showNotification("Tarefas reiniciadas.", "success");
+            }
+        }
+
+        // --- SISTEMA INTERATIVO DE TERMINAL (iPad - Tela Ampla) ---
+        function switchTerminalTab(tab) {
+            state.terminalTab = tab;
+            const btnTodo = document.getElementById('btn-tab-todo');
+            const btnDone = document.getElementById('btn-tab-done');
+
+            if (tab === 'todo') {
+                btnTodo.className = "w-1/2 py-2.5 rounded-lg font-bold bg-white text-slate-800 shadow-sm transition";
+                btnDone.className = "w-1/2 py-2.5 rounded-lg font-bold text-slate-500 transition";
+            } else {
+                btnTodo.className = "w-1/2 py-2.5 rounded-lg font-bold text-slate-500 transition";
+                btnDone.className = "w-1/2 py-2.5 rounded-lg font-bold bg-white text-slate-800 shadow-sm transition";
+            }
+            renderTerminalTasks();
+        }
+
+        function renderTerminalTasks() {
+            const container = document.getElementById('terminal-tasks-container');
+            if (!container) return;
+            container.innerHTML = "";
+
+            const today = getTodayDateString();
+            const dateObj = new Date(today + 'T00:00:00');
+            const dayOfWeek = dateObj.getDay();
+
+            // Filtrar tarefas aplicáveis a hoje
+            const todayTasks = state.tasks.filter(task => {
+                if (task.periodicity === 'daily') return true;
+                if (task.periodicity === 'weekly' && task.weekdays && task.weekdays.includes(dayOfWeek)) return true;
+                if (task.periodicity === 'custom' && task.assignedDate === today) return true;
+                return false;
+            });
+
+            const completed = todayTasks.filter(t => t.completedDates && t.completedDates.includes(today));
+            const incomplete = todayTasks.filter(t => !t.completedDates || !t.completedDates.includes(today));
+
+            document.getElementById('terminal-completion-ratio').innerText = `${completed.length}/${todayTasks.length} concluídas`;
+
+            const activeList = state.terminalTab === 'todo' ? incomplete : completed;
+
+            if (activeList.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-clipboard-check text-4xl mb-3"></i>
+                        <p class="text-sm">Não há tarefas a exibir nesta lista.</p>
+                    </div>`;
+                return;
+            }
+
+            activeList.forEach(task => {
+                const priorityStyles = getPriorityStyles(task.priority);
+                const isCompleted = task.completedDates && task.completedDates.includes(today);
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border flex justify-between items-center bg-white ${priorityStyles.bg} ${priorityStyles.border} shadow-sm hover:shadow-md transition duration-150`;
+                card.innerHTML = `
+                    <div onclick="toggleTaskCompletion('${task.id}', ${isCompleted})" class="flex items-center gap-3.5 cursor-pointer flex-grow select-none">
+                        <div class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center bg-white shadow-inner">
+                            ${isCompleted ? '<i class="fa-solid fa-check text-emerald-600 text-xs"></i>' : ''}
+                        </div>
+                        <div class="space-y-0.5">
+                            <h4 class="text-sm font-bold text-slate-800 ${isCompleted ? 'line-through text-slate-400' : ''}">${task.title}</h4>
+                            <div class="flex items-center gap-3 text-xs text-slate-500">
+                                <span><i class="fa-regular fa-clock mr-1"></i>${task.preferredTime === 'free' ? 'Livre' : task.preferredTime}</span>
+                                <span><i class="fa-solid fa-hourglass mr-1"></i>${task.estimatedDuration}m</span>
+                                ${task.deadline ? `<span class="text-amber-600 font-bold"><i class="fa-solid fa-circle-exclamation mr-0.5"></i>Até ${task.deadline}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openTaskDetails('${task.id}')" class="bg-white hover:bg-slate-50 text-slate-500 p-2.5 rounded-lg border border-slate-200 text-xs shadow-sm ml-2">
+                        <i class="fa-regular fa-comment-dots text-indigo-600 text-sm"></i>
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function toggleTaskCompletion(taskId, isCurrentlyCompleted) {
+            const today = getTodayDateString();
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            let completedDates = task.completedDates || [];
+
+            if (isCurrentlyCompleted) {
+                completedDates = completedDates.filter(d => d !== today);
+                showNotification("Tarefa redefinida para pendente.", "info");
+            } else {
+                if (!completedDates.includes(today)) {
+                    completedDates.push(today);
+                }
+                showNotification("Tarefa concluída!", "success");
+            }
+
+            await getCollectionPath('tasks').doc(taskId).update({ completedDates });
+        }
+
+        // --- DETALHES DE TAREFA E OBSERVAÇÃO ---
+        function openTaskDetails(id) {
+            const task = state.tasks.find(t => t.id === id);
+            if (!task) return;
+
+            state.activeDetailsTaskId = id;
+            document.getElementById('details-title').innerText = task.title;
+            
+            const badge = document.getElementById('details-priority-badge');
+            const styles = getPriorityStyles(task.priority);
+            badge.className = `inline-block text-[10px] uppercase font-bold mt-1 px-2 py-0.5 rounded-full ${styles.badge}`;
+            badge.innerText = task.priority;
+
+            document.getElementById('details-preferred-time').innerText = task.preferredTime === 'free' ? 'Livre' : task.preferredTime;
+            document.getElementById('details-deadline').innerText = task.deadline || '--:--';
+            document.getElementById('details-duration').innerText = `${task.estimatedDuration} min`;
+
+            const today = getTodayDateString();
+            const isCompleted = task.completedDates && task.completedDates.includes(today);
+            document.getElementById('details-status').innerText = isCompleted ? 'Concluída' : 'Pendente';
+            document.getElementById('details-status').className = `font-semibold ${isCompleted ? 'text-emerald-600' : 'text-slate-500'}`;
+
+            const obsText = task.observations ? task.observations[today] || '' : '';
+            document.getElementById('details-observation-input').value = obsText;
+
+            document.getElementById('details-header').className = `p-3 rounded-xl ${styles.bg}`;
+            document.getElementById('details-modal').classList.remove('hidden');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('details-modal').classList.add('hidden');
+        }
+
+        async function saveTaskObservation() {
+            const taskId = state.activeDetailsTaskId;
+            if (!taskId) return;
+
+            const text = document.getElementById('details-observation-input').value.trim();
+            const today = getTodayDateString();
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const observations = task.observations || {};
+            observations[today] = text;
+
+            await getCollectionPath('tasks').doc(taskId).update({ observations });
+            showNotification("Observação salva para a diária.", "success");
+            closeDetailsModal();
+            renderAdminObservations();
+        }
+
+        // --- SISTEMA DE NOTAS DE SUPRIMENTOS ---
+        async function addSupplyNote() {
+            const type = document.getElementById('terminal-note-type').value;
+            const text = document.getElementById('terminal-note-text').value.trim();
+
+            if (!text) {
+                showNotification("Digite a anotação ou item de reposição.", "error");
+                return;
+            }
+
+            await getCollectionPath('notes').add({
+                type,
+                text,
+                createdAt: Date.now()
+            });
+
+            document.getElementById('terminal-note-text').value = "";
+            showNotification("Anotação adicionada ao mural.", "success");
+        }
+
+        async function deleteSupplyNote(id) {
+            await getCollectionPath('notes').doc(id).delete();
+            showNotification("Anotação resolvida.", "info");
+        }
+
+        function renderTerminalNotes() {
+            const container = document.getElementById('terminal-notes-list');
+            if (!container) return;
+            container.innerHTML = "";
+
+            if (state.notes.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">Nenhum suprimento faltando.</p>`;
+                return;
+            }
+
+            state.notes.forEach(note => {
+                const pill = document.createElement('div');
+                pill.className = "flex items-center justify-between bg-slate-50 border p-2.5 rounded-xl text-xs";
+                
+                let icon = '<i class="fa-solid fa-circle text-indigo-400 mr-2"></i>';
+                let typeText = "Nota: ";
+                if (note.type === 'missing') {
+                    icon = '<i class="fa-solid fa-circle-xmark text-rose-500 mr-2"></i>';
+                    typeText = "Faltando: ";
+                } else if (note.type === 'running_low') {
+                    icon = '<i class="fa-solid fa-circle-exclamation text-amber-500 mr-2"></i>';
+                    typeText = "Acabando: ";
+                }
+
+                pill.innerHTML = `
+                    <div class="flex items-center">
+                        ${icon}
+                        <span class="text-slate-700"><strong>${typeText}</strong>${note.text}</span>
+                    </div>
+                    <button onclick="deleteSupplyNote('${note.id}')" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-trash-can"></i></button>
+                `;
+                container.appendChild(pill);
+            });
+        }
+
+        function renderAdminSupplies() {
+            const container = document.getElementById('admin-tab-content-supplies');
+            if (!container) return;
+            container.innerHTML = "";
+
+            if (state.notes.length === 0) {
+                container.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">Nenhum item relatado.</div>`;
+                return;
+            }
+
+            state.notes.forEach(note => {
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between p-2 rounded-lg border bg-slate-50 text-xs";
+                
+                let badge = `<span class="bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-bold text-[9px] uppercase mr-2">Geral</span>`;
+                if (note.type === 'missing') {
+                    badge = `<span class="bg-red-100 text-red-800 px-1.5 py-0.5 rounded font-bold text-[9px] uppercase mr-2">Faltando</span>`;
+                } else if (note.type === 'running_low') {
+                    badge = `<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold text-[9px] uppercase mr-2">Acabando</span>`;
+                }
+
+                row.innerHTML = `
+                    <div class="flex items-center">
+                        ${badge}
+                        <span class="text-slate-700">${note.text}</span>
+                    </div>
+                    <button onclick="deleteSupplyNote('${note.id}')" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-check text-emerald-500"></i></button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderAdminObservations() {
+            const container = document.getElementById('admin-tab-content-obs');
+            if (!container) return;
+            container.innerHTML = "";
+
+            let hasObservations = false;
+            const today = getTodayDateString();
+
+            state.tasks.forEach(task => {
+                if (task.observations && task.observations[today]) {
+                    hasObservations = true;
+                    const block = document.createElement('div');
+                    block.className = "p-3 rounded-lg border bg-slate-50 text-xs space-y-1";
+                    block.innerHTML = `
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>${task.title}</span>
+                        </div>
+                        <p class="text-slate-600 italic">"${task.observations[today]}"</p>
+                    `;
+                    container.appendChild(block);
+                }
+            });
+
+            if (!hasObservations) {
+                container.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">Nenhuma observação enviada hoje.</div>`;
+            }
+        }
+
+        // --- SIMULADOR DE ENVIO DE E-MAIL ---
+        function openEmailSimulator() {
+            const preview = document.getElementById('email-content-preview');
+            preview.innerHTML = "";
+
+            const todayObj = new Date(state.selectedDate + 'T00:00:00');
+            const tomorrowObj = new Date(todayObj);
+            tomorrowObj.setDate(todayObj.getDate() + 1);
+            
+            const year = tomorrowObj.getFullYear();
+            const month = String(tomorrowObj.getMonth() + 1).padStart(2, '0');
+            const day = String(tomorrowObj.getDate()).padStart(2, '0');
+            const tomorrowStr = `${year}-${month}-${day}`;
+            const tomorrowDayOfWeek = tomorrowObj.getDay();
+
+            const tomorrowTasks = state.tasks.filter(task => {
+                if (task.periodicity === 'daily') return true;
+                if (task.periodicity === 'weekly' && task.weekdays && task.weekdays.includes(tomorrowDayOfWeek)) return true;
+                if (task.periodicity === 'custom' && task.assignedDate === tomorrowStr) return true;
+                return false;
+            });
+
+            const high = tomorrowTasks.filter(t => t.priority === 'high');
+            const med = tomorrowTasks.filter(t => t.priority === 'medium');
+            const low = tomorrowTasks.filter(t => t.priority === 'low');
+
+            document.getElementById('email-subject-display').innerText = `Roteiro de Atividades - Próxima Diária (${formatDateDisplay(tomorrowStr)})`;
+
+            let emailHtml = `
+                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+                    <div style="text-align: center; border-bottom: 2px solid #6366f1; padding-bottom: 15px; margin-bottom: 20px;">
+                        <h2 style="color: #1e1b4b; margin: 0 0 5px 0;">Residência Prática</h2>
+                        <p style="color: #4f46e5; margin: 0; font-weight: bold; font-size: 14px;">Cronograma da Diária de Amanhã (${formatDateDisplay(tomorrowStr)})</p>
+                    </div>
+                    
+                    <p style="font-size: 14px; color: #334155;">Olá, segue abaixo o cronograma detalhado de tarefas agendadas para o seu próximo dia de serviço na residência.</p>
+                    
+                    <div style="margin-top: 20px;">
+            `;
+
+            if (tomorrowTasks.length === 0) {
+                emailHtml += `<p style="font-size: 14px; color: #ef4444; font-weight: bold; text-align: center; padding: 15px; background-color: #fef2f2; border-radius: 8px;">Sem tarefas agendadas para amanhã até o momento.</p>`;
+            } else {
+                if (high.length > 0) {
+                    emailHtml += `<h4 style="color: #b91c1c; background-color: #fee2e2; padding: 8px 12px; border-radius: 6px; margin: 15px 0 8px 0; font-size: 13px; text-transform: uppercase;">🔥 PRIORIDADE ALTA</h4><ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #1e293b;">`;
+                    high.forEach(t => {
+                        emailHtml += `<li style="margin-bottom: 6px;"><strong>${t.title}</strong> ${t.preferredTime !== 'free' ? `(Preferencial: ${t.preferredTime})` : ''} - <em>Duração: ${t.estimatedDuration}m</em></li>`;
+                    });
+                    emailHtml += `</ul>`;
+                }
+
+                if (med.length > 0) {
+                    emailHtml += `<h4 style="color: #b45309; background-color: #fef3c7; padding: 8px 12px; border-radius: 6px; margin: 15px 0 8px 0; font-size: 13px; text-transform: uppercase;">⚡ PRIORIDADE MÉDIA</h4><ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #1e293b;">`;
+                    med.forEach(t => {
+                        emailHtml += `<li style="margin-bottom: 6px;"><strong>${t.title}</strong> ${t.preferredTime !== 'free' ? `(Preferencial: ${t.preferredTime})` : ''} - <em>Duração: ${t.estimatedDuration}m</em></li>`;
+                    });
+                    emailHtml += `</ul>`;
+                }
+
+                if (low.length > 0) {
+                    emailHtml += `<h4 style="color: #1d4ed8; background-color: #dbeafe; padding: 8px 12px; border-radius: 6px; margin: 15px 0 8px 0; font-size: 13px; text-transform: uppercase;">📝 ROTINA E OUTROS</h4><ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #1e293b;">`;
+                    low.forEach(t => {
+                        emailHtml += `<li style="margin-bottom: 6px;"><strong>${t.title}</strong> ${t.preferredTime !== 'free' ? `(Preferencial: ${t.preferredTime})` : ''} - <em>Duração: ${t.estimatedDuration}m</em></li>`;
+                    });
+                    emailHtml += `</ul>`;
+                }
+            }
+
+            emailHtml += `
+                    </div>
+                    
+                    <div style="margin-top: 30px; padding-top: 15px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b; text-align: center;">
+                        <p>Por favor, utilize o validador de presença ao chegar. Bom trabalho!</p>
+                    </div>
+                </div>
+            `;
+
+            preview.innerHTML = emailHtml;
+            document.getElementById('email-modal').classList.remove('hidden');
+        }
+
+        // Envia mailto links
+        function sendMailToLink() {
+            const subject = document.getElementById('email-subject-display').innerText;
+            const bodyText = `Olá,\n\nAqui estão as tarefas planejadas para amanhã:\n\n` + 
+                state.tasks.map(t => `- [${t.priority.toUpperCase()}] ${t.title}`).join('\n') + 
+                `\n\nAbraço e bom trabalho!`;
+            
+            window.location.href = `mailto:diarista@email.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+        }
+
+        // --- SISTEMA DE ALERTA RÁPIDO (TOAST) ---
+        function showNotification(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-4 right-4 z-50 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transform translate-y-2 transition duration-300 ease-out`;
+            
+            let color = 'bg-slate-800';
+            let icon = '<i class="fa-solid fa-circle-info"></i>';
+
+            if (type === 'success') {
+                color = 'bg-emerald-600';
+                icon = '<i class="fa-solid fa-circle-check"></i>';
+            } else if (type === 'error') {
+                color = 'bg-rose-600';
+                icon = '<i class="fa-solid fa-circle-exclamation"></i>';
+            } else if (type === 'info') {
+                color = 'bg-indigo-600';
+            }
+
+            toast.className += ` ${color}`;
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
