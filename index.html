@@ -502,7 +502,20 @@
     <!-- LOGICA JAVASCRIPT / ROTEAMENTO E INTEGRAÇÃO    -->
     <!-- ============================================== -->
     <script>
-        // --- CONFIGURAÇÃO GLOBAL DO FIREBASE DE ACORDO COM AS DIRETRIZES ---
+        
+        // =========================================================================
+        // ⚙️ SEÇÃO DE CONFIGURAÇÃO DO FIREBASE (COLE SUAS CHAVES AQUI)
+        // =========================================================================
+        const MEU_FIREBASE_CONFIG = {
+            apiKey: "SUA_API_KEY_AQUI",
+            authDomain: "SEU_PROJETO.firebaseapp.com",
+            projectId: "SEU_PROJETO",
+            storageBucket: "SEU_PROJETO.appspot.com",
+            messagingSenderId: "SEU_SENDER_ID",
+            appId: "SEU_APP_ID"
+        };
+        // =========================================================================
+
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'diarista-manager-app';
         let db, auth;
         let currentUser = null;
@@ -541,14 +554,22 @@
         // Inicialização do aplicativo e escuta de rotas hash
         window.onload = async function() {
             try {
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = firebase.initializeApp(firebaseConfig);
+                // Se estiver rodando dentro do meu simulador de testes, usamos as chaves virtuais (__firebase_config).
+                // Caso contrário (rodando direto no seu GitHub Pages), usamos as chaves que você colou acima (MEU_FIREBASE_CONFIG).
+                let finalConfig;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    finalConfig = JSON.parse(__firebase_config);
+                } else {
+                    finalConfig = MEU_FIREBASE_CONFIG;
+                }
+
+                const app = firebase.initializeApp(finalConfig);
                 auth = firebase.auth();
                 db = firebase.firestore();
 
                 console.log("Firebase inicializado com sucesso.");
 
-                // Regra 3 de autenticação prioritária
+                // Autenticação anônima obrigatória
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await auth.signInWithCustomToken(__initial_auth_token);
                 } else {
@@ -577,7 +598,7 @@
 
             } catch (err) {
                 console.error("Erro na inicialização:", err);
-                showNotification("Erro ao conectar ao banco de dados remoto.", "error");
+                showNotification("Erro de conexão ao banco de dados. Configure suas credenciais no código do index.html.", "error");
             }
         };
 
@@ -586,8 +607,6 @@
             const hash = window.location.hash.replace('#', '').trim();
             
             if (hash === 'admin') {
-                // Se tentou entrar direto via hash, garantimos uma barreira rápida de prompt 
-                // para evitar que um usuário mal-intencionado mude a URL no iPad e acesse sem PIN.
                 if (sessionStorage.getItem('admin_authenticated') === 'true') {
                     switchView('admin');
                 } else {
